@@ -1,22 +1,21 @@
 import cv2
+import mediapipe as mp
 import time
 import os
+import subprocess
 from datetime import datetime
 
-def lock_screen():
-    current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    with open("/tmp/absence_detected.txt", "a") as f:
-        f.write(f"Absence détectée à : {current_time}\n")
+ABSENCE_TIMEOUT = int(os.environ.get("ABSENCE_TIMEOUT", "5"))
 
-    # Envoyer une commande à l'hôte
-    #os.system("docker exec host_container_name loginctl lock-session")
+mp_face = mp.solutions.face_detection
+detector = mp_face.FaceDetection(min_detection_confidence=0.5, model_selection=0)
 
-# détecteur de visage
-face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
+camera = cv2.VideoCapture(0)
+if not camera.isOpened():
+    raise RuntimeError("Impossible d'ouvrir la webcam")
 
-# Init
-camera = cv2.VideoCapture(0)  # 0 pour la première webcam
 last_seen = time.time()
+locked = False
 
 try:
     while True:
@@ -25,20 +24,18 @@ try:
             print("Erreur lors de la capture vidéo")
             break
 
-        # Convertir en niveaux de gris pour la détection
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        faces = face_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5)
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        results = detector.process(rgb)
 
-        if len(faces) > 0:
+        if results.detections:
             last_seen = time.time()
+            locked = False
+        elif not locked and time.time() - last_seen > ABSENCE_TIMEOUT:
+            print(f"[{datetime.now():%H:%M:%S}] Absence détectée — verrouillage")
+            subprocess.run(["loginctl", "lock-session"], check=False)
+            locked = True
 
-        # Vérifier si absence prolongée
-
-        if time.time() - last_seen > 5:  # Absence détectée après 5 secondes
-            lock_screen()
-
-
-        time.sleep(1)
+        time.sleep(0.5)
 finally:
     camera.release()
-    cv2.destroyAllWindows()
+    detector.close()

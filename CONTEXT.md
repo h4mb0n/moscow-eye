@@ -1,4 +1,4 @@
-# moscow-eye
+# moscow-eye — v2
 
 **aka "Anti-choco by software"**
 
@@ -7,25 +7,26 @@ Outil de surveillance de présence via webcam. Si aucun visage n'est détecté p
 ## Ce que ça fait
 
 - Capture en boucle depuis `/dev/video0` (webcam)
-- Détection de visage avec OpenCV (Haar cascade `haarcascade_frontalface_default.xml`)
-- Si absence > 5 secondes → appelle `lock_screen()`
-- `lock_screen()` : actuellement juste log dans `/tmp/absence_detected.txt` ; la vraie action (`loginctl lock-session`) est commentée
+- Détection de visage avec **MediaPipe** (robuste : profil, lunettes, éclairage variable)
+- Si absence > `ABSENCE_TIMEOUT` secondes (défaut 5, configurable via env) → `loginctl lock-session`
+- Verrouillage déclenché **une seule fois** par événement d'absence (flag `locked`)
 
 ## Stack
 
-- Python 3.11 + OpenCV headless (`opencv-python-headless`)
-- Dockerisé : `docker build -t moscow-eye .` / `docker run --device=/dev/video0 moscow-eye`
-- venv local pour le dev
+- Python 3.11 + MediaPipe + OpenCV headless
+- Dockerisé (nécessite D-Bus monté pour `loginctl`) ou directement sur l'hôte
+- `requirements.txt` : `mediapipe`, `opencv-python-headless`
 
 ## Fichiers notables
 
 | Fichier | Rôle |
 |---------|------|
 | `monitor.py` | Script principal, boucle de détection |
-| `Dockerfile` | Image python:3.11, installe libgl1 + opencv |
-| `os`, `time` | Images PostScript (GraphicsMagick, déc. 2024) — captures de test, ~12MB chacune |
+| `Dockerfile` | Image python:3.11-slim, libgl1 + libglib2.0-0 |
+| `requirements.txt` | Dépendances pip |
+| `os`, `time` | Images PostScript (GraphicsMagick, déc. 2024) — captures de test, non versionnées |
 
-## État
+## Historique
 
-- Proto fonctionnel, verrouillage réel non branché (ligne commentée dans `lock_screen()`)
-- Todo dans le Readme : activer `loginctl lock-session` via `docker exec`
+- **v1** : Haar cascade, log dans /tmp, verrouillage commenté
+- **v2** : MediaPipe, `loginctl lock-session` branché, timeout configurable, spam de logs corrigé

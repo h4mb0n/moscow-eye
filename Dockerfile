@@ -1,20 +1,20 @@
-FROM python:3.11
+FROM python:3.11-slim
 
+LABEL maintainer="ma.tc.ha"
+LABEL version="0.2"
+LABEL description="Moscow Eye"
 
-LABEL maintainer "ma.tc.ha"
-LABEL version "0.1"
-LABEL description "Moscow Eye"
-
-# Installer les dépendances
 RUN apt-get update && apt-get install -y \
     libgl1 \
+    libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
-# Installer OpenCV
-RUN pip install opencv-python-headless
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
 
-# Copier le script de surveillance
 COPY monitor.py /app/monitor.py
 WORKDIR /app
+
+ENV ABSENCE_TIMEOUT=5
 
 CMD ["python", "monitor.py"]

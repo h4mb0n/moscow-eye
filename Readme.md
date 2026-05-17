@@ -1,34 +1,35 @@
 
-# Moscow Eye 
+# Moscow Eye
 
 aka Anti-choco by software
 
-Surveille la présence de l'utilisateur en capturant des images depuis une webcam. Si aucune présence n'est détectée pendant un certain temps (par défaut, 5 secondes), elle effectue une action prédéfinie.
+Surveille la présence de l'utilisateur en capturant des images depuis une webcam. Si aucune présence n'est détectée pendant un certain temps (par défaut, 5 secondes), elle verrouille la session.
 
-## 1. Fonctionnalités
+## Fonctionnalités
 
-* __Détection de visage en temps réel__ : Utilise OpenCV pour identifier les visages à partir du flux vidéo de la webcam.
-* __Action en cas d'absence__ : Lorsqu'aucun visage n'est détecté pendant une durée configurable, une action est déclenchée.
+* **Détection de visage robuste** : MediaPipe Face Detection (fonctionne de profil, avec lunettes, éclairage variable)
+* **Verrouillage de session réel** : `loginctl lock-session` déclenché une seule fois par absence
+* **Timeout configurable** : variable d'environnement `ABSENCE_TIMEOUT` (secondes)
 
-## 2. Setup
+## Setup (hôte)
 
-### Prérequis (pour le dev):
 ```bash
 python3 -m venv venv
-pip install opencv-python-headless
-
 source venv/bin/activate
+pip install -r requirements.txt
+ABSENCE_TIMEOUT=10 python monitor.py
 ```
 
-### Lancement :
+## Setup (Docker)
+
 ```bash
 docker build -t moscow-eye .
-docker run --name=Moscow-Eye-dev --device=/dev/video0 moscow-eye 
 
-```
-
-## 3. Todo
-Verrouillage sur l'host :
-```bash
-loginctl lock-session
+# Note : le verrouillage loginctl nécessite d'exposer le socket logind/D-Bus
+docker run --name=moscow-eye \
+  --device=/dev/video0 \
+  -e ABSENCE_TIMEOUT=10 \
+  -v /run/user/1000/bus:/run/user/1000/bus \
+  -e DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+  moscow-eye
 ```
