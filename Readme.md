@@ -1,31 +1,40 @@
-
 # Moscow Eye
 
-aka Anti-choco by software
+aka **Anti-choco by software**
 
-Surveille la présence de l'utilisateur en capturant des images depuis une webcam. Si aucune présence n'est détectée pendant un certain temps (par défaut, 5 secondes), elle verrouille la session.
+Surveille la présence de l'utilisateur via webcam. Si aucun visage n'est détecté pendant un certain temps, la session se verrouille automatiquement.
 
-## Fonctionnalités
+## Fonctionnement
 
-* **Détection de visage robuste** : MediaPipe Face Detection (fonctionne de profil, avec lunettes, éclairage variable)
-* **Verrouillage de session réel** : `loginctl lock-session` déclenché une seule fois par absence
-* **Timeout configurable** : variable d'environnement `ABSENCE_TIMEOUT` (secondes)
+- Capture en boucle depuis la webcam (`/dev/video0`)
+- Détection de visage avec **MediaPipe** (robuste : profil, lunettes, éclairage variable)
+- Absence détectée → `loginctl lock-session` déclenché une seule fois par événement
+- Timeout configurable via la variable d'environnement `ABSENCE_TIMEOUT` (défaut : 5 secondes)
 
-## Setup (hôte)
+## Installation (hôte)
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+```
+
+## Lancement
+
+```bash
+# timeout par défaut (5s)
+python monitor.py
+
+# timeout personnalisé
 ABSENCE_TIMEOUT=10 python monitor.py
 ```
 
-## Setup (Docker)
+## Docker
 
 ```bash
 docker build -t moscow-eye .
 
-# Note : le verrouillage loginctl nécessite d'exposer le socket logind/D-Bus
+# Note : loginctl nécessite le socket D-Bus de l'hôte
 docker run --name=moscow-eye \
   --device=/dev/video0 \
   -e ABSENCE_TIMEOUT=10 \
@@ -33,3 +42,10 @@ docker run --name=moscow-eye \
   -e DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
   moscow-eye
 ```
+
+> Remplacer `1000` par ton UID (`id -u`).
+
+## Versions
+
+- **v1** — Haar cascade, log dans `/tmp`, verrouillage commenté
+- **v2** — MediaPipe, `loginctl lock-session` branché, timeout configurable
